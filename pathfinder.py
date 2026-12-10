@@ -23,27 +23,49 @@ class Graph:
 
     def add_node(self, node: Node) -> None:
         # TODO
-        raise NotImplementedError
+        
+        self.adjacency.setdefault(node, [])
 
     def add_edge(self, a: Node, b: Node, weight: float) -> None:
         """Add an undirected edge in both directions."""
         # TODO
-        raise NotImplementedError
+        
+        if weight < 0:
+            raise ValueError("A negative weight occured. Dijkstra needs a nonnegative weight.")
+        
+        self.add_node(a)
+        self.add_node(b)
+        
+        for src, dst in ((a, b), (b, a)):
+            row = self.adjacency[src]
+            for i, (nbr, _) in enumerate(row):
+                if nbr == dst:
+                    row[i] = (dst, weight)
+                    break
+                
+            else:
+                row.append((dst, weight))
+            if a == b:
+                break
 
     def close_edge(self, a: Node, b: Node) -> None:
         """Mark the edge between a and b as closed (does not remove it from adjacency)."""
         # TODO
-        raise NotImplementedError
+        
+        self.closed_edges.add(frozenset((a, b)))
 
     def reopen_edge(self, a: Node, b: Node) -> None:
         """Reopen the connection between a and b."""
         # TODO
-        raise NotImplementedError
+        
+        self.closed_edges.discard(frozenset((a, b)))
 
     def neighbors(self, node: Node) -> List[Tuple[Node, float]]:
         """Return (neighbor, weight) pairs for edges that are currently open."""
         # TODO
-        raise NotImplementedError
+        
+        return [(nbr, w) for nbr, w in self.adjacency.get(node, [])
+                if frozenset((node, nbr)) not in self.closed_edges]
 
 
 def dijkstra(graph: Graph, start: Node, end: Node) -> Optional[Tuple[float, List[Node]]]:
@@ -55,7 +77,39 @@ def dijkstra(graph: Graph, start: Node, end: Node) -> Optional[Tuple[float, List
     for that node.
     """
     # TODO
-    raise NotImplementedError
+    
+    if start not in graph.adjacency or end not in graph.adjacency:
+        return None
+    if start == end:
+        return (0, [start])
+    
+    dist: Dict[Node, float] = {start: 0}
+    parent: Dict[Node, Optional[Node]] = {start: None}
+    heap: List[Tuple[float, Node]] = [(0, start)]
+    
+    while heap:
+        d, node = heapq.heappop(heap)
+        if d > dist[node]:
+            continue
+        if node == end:
+            break
+        for nbr, w in graph.neighbors(node):
+            new_d = d + w
+            if nbr not in dist or new_d < dist[nbr]:
+                dist[nbr] = new_d
+                parent[nbr] = node
+                heapq.heappush(heap, (new_d, nbr))
+                
+    if end not in dist:
+        return None
+    
+    path: List[Node] = []
+    cur: Optional[Node] = end
+    while cur is not None:
+        path.append(cur)
+        cur = parent[cur]
+    path.reverse()
+    return (dist[end], path)
 
 
 def campus_route(map_graph: Graph, src: Node, dest: Node) -> Optional[Tuple[float, List[Node]]]:
@@ -65,4 +119,5 @@ def campus_route(map_graph: Graph, src: Node, dest: Node) -> Optional[Tuple[floa
     return the shortest route from `src` to `dest`.
     """
     # TODO
-    raise NotImplementedError
+    
+    return dijkstra(map_graph, src, dest)
